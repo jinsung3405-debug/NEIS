@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>나이스(NEIS) 학교 학사일정 달력</title>
+  <title>나이스(NEIS) 학교 학사일정 및 급식 식단표</title>
 
   <!-- 1. Tailwind CSS CDN 연결 -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -109,8 +109,8 @@
           🏫
         </div>
         <div>
-          <h1 class="text-2xl font-bold tracking-tight">나이스 학사일정 달력</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">전국 초·중·고등학교 학사일정을 애플 스타일로 깔끔하게 확인하세요.</p>
+          <h1 class="text-2xl font-bold tracking-tight">나이스 학사일정 & 급식 식단표</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">전국 초·중·고등학교 학사일정과 급식 메뉴를 깔끔하게 확인하세요.</p>
         </div>
       </div>
 
@@ -178,15 +178,84 @@
       </div>
     </div>
 
+    <!-- 뷰 전환 탭 (학사일정 달력 vs 학교 급식 식단표) -->
+    <div id="tabNav" class="hidden flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+      <button
+        id="tabScheduleBtn"
+        onclick="switchTab('schedule')"
+        class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all bg-blue-600 text-white shadow-md shadow-blue-500/20"
+      >
+        <span>📅 학사일정 달력</span>
+      </button>
+      <button
+        id="tabMealBtn"
+        onclick="switchTab('meal')"
+        class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border border-slate-200 dark:border-slate-700"
+      >
+        <span>🍱 학교 급식 식단표</span>
+      </button>
+    </div>
+
     <!-- 로딩 스피너 -->
     <div id="loadingSpinner" class="hidden flex-col items-center justify-center py-12 gap-3">
       <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-xs text-slate-500 dark:text-slate-400">학사일정 데이터를 가져오는 중입니다...</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">데이터를 가져오는 중입니다...</p>
     </div>
 
-    <!-- 메인 달력 카드 -->
-    <main class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-xl border border-slate-200/80 dark:border-slate-700">
+    <!-- 1. 메인 달력 카드 -->
+    <main id="scheduleTabContent" class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-xl border border-slate-200/80 dark:border-slate-700">
       <div id="calendar"></div>
+    </main>
+
+    <!-- 2. 급식 식단표 카드 -->
+    <main id="mealTabContent" class="hidden bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-xl border border-slate-200/80 dark:border-slate-700 flex flex-col gap-6">
+      <!-- 급식 상단 제어바 -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-700 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-xl shrink-0">
+            🍱
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white" id="mealTitleSchool">학교 급식 식단표</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400" id="mealSelectedDateLabel">오늘의 식단 정보</p>
+          </div>
+        </div>
+
+        <!-- 날짜 이동 컨트롤 -->
+        <div class="flex items-center gap-2">
+          <button onclick="changeMealDate(-1)" class="p-2 rounded-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 transition">
+            ◀
+          </button>
+          <input type="date" id="mealDatePicker" onchange="onMealDateChange(this.value)" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-white border border-slate-200 dark:border-slate-600 cursor-pointer" />
+          <button onclick="changeMealDate(1)" class="p-2 rounded-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 transition">
+            ▶
+          </button>
+          <button onclick="setMealDateToday()" class="px-3 py-1.5 rounded-full bg-orange-500 text-white font-bold text-xs transition">
+            오늘
+          </button>
+          <button onclick="toggleAllergyGuide()" class="p-2 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition" title="알레르기 안내">
+            ℹ️
+          </button>
+        </div>
+      </div>
+
+      <!-- 알레르기 안내 박스 -->
+      <div id="allergyGuideBox" class="hidden p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 space-y-2 text-xs text-amber-900 dark:text-amber-200">
+        <div class="font-bold">⚠️ 알레르기 유발물질 번호 안내 (메뉴 옆 숫자로 표시)</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5 pt-1 text-[11px]">
+          <div>1. 난류(계란)</div><div>2. 우유</div><div>3. 메밀</div><div>4. 땅콩</div><div>5. 대두(콩)</div>
+          <div>6. 밀</div><div>7. 고등어</div><div>8. 게</div><div>9. 새우</div><div>10. 돼지고기</div>
+          <div>11. 복숭아</div><div>12. 토마토</div><div>13. 아황산류</div><div>14. 호두</div><div>15. 닭고기</div>
+          <div>16. 쇠고기</div><div>17. 오징어</div><div>18. 조개류</div><div>19. 잣</div>
+        </div>
+      </div>
+
+      <!-- 식단 카드 컨테이너 -->
+      <div id="mealCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="col-span-full py-12 text-center text-xs text-slate-400">
+          학교를 검색하면 급식 식단표가 표시됩니다.
+        </div>
+      </div>
     </main>
 
   </div>
@@ -218,6 +287,8 @@
   <script>
     let calendar = null;
     let currentSchool = null;
+    let allMealData = []; // 전체 급식 데이터 배열
+    let currentMealDate = new Date().toISOString().split('T')[0];
 
     // 키워드별 카테고리 색상 할당 함수
     function getCategoryInfo(eventName, sbtr) {
@@ -283,13 +354,15 @@
       }
     }
 
-    // 2. 학교 선택 시 학사일정 API 호출 (https://open.neis.go.kr/hub/SchoolSchedule)
+    // 2. 학교 선택 시 학사일정 & 급식 식단표 API 호출
     async function selectSchool(school) {
       currentSchool = school;
       document.getElementById('searchResultsDropdown').classList.add('hidden');
       
-      // 학교 정보 바 표시
+      // 학교 정보 바 및 탭Nav 표시
       document.getElementById('schoolInfoBar').classList.remove('hidden');
+      document.getElementById('tabNav').classList.remove('hidden');
+
       document.getElementById('selectedSchoolName').innerText = school.SCHUL_NM;
       document.getElementById('selectedSchoolKind').innerText = school.SCHUL_KND_SC_NM;
       document.getElementById('selectedSchoolAddress').innerText = school.ORG_RDNMA || school.LCTN_SC_NM;
@@ -298,10 +371,16 @@
         ${school.ORG_TELNO ? `<span>전화: ${school.ORG_TELNO}</span>` : ''}
       `;
 
-      // 학사일정 불러오기
-      await loadSchoolSchedule(school.ATPT_OFCDC_SC_CODE, school.SD_SCHUL_CODE);
+      document.getElementById('mealTitleSchool').innerText = `${school.SCHUL_NM} 급식 식단표`;
+
+      // 학사일정 및 급식 동시에 불러오기
+      await Promise.all([
+        loadSchoolSchedule(school.ATPT_OFCDC_SC_CODE, school.SD_SCHUL_CODE),
+        loadSchoolMeal(school.ATPT_OFCDC_SC_CODE, school.SD_SCHUL_CODE)
+      ]);
     }
 
+    // 학사일정 불러오기
     async function loadSchoolSchedule(atptCode, schoolCode) {
       const spinner = document.getElementById('loadingSpinner');
       spinner.classList.remove('hidden');
@@ -344,9 +423,154 @@
         }
       } catch (err) {
         console.error(err);
-        alert('학사일정을 가져오는 도중 오류가 발생했습니다.');
       } finally {
         spinner.classList.add('hidden');
+      }
+    }
+
+    // 학교 급식 식단표 불러오기 (https://open.neis.go.kr/hub/mealServiceDietInfo)
+    async function loadSchoolMeal(atptCode, schoolCode) {
+      const currentYear = new Date().getFullYear();
+      const fromYmd = `${currentYear - 1}0301`;
+      const toYmd = `${currentYear + 1}0228`;
+
+      try {
+        const url = `https://open.neis.go.kr/hub/mealServiceDietInfo?KEY=${NEIS_API_KEY}&Type=json&pIndex=1&pSize=1000&ATPT_OFCDC_SC_CODE=${atptCode}&SD_SCHUL_CODE=${schoolCode}&MLSV_FROM_YMD=${fromYmd}&MLSV_TO_YMD=${toYmd}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.mealServiceDietInfo && data.mealServiceDietInfo[1] && data.mealServiceDietInfo[1].row) {
+          allMealData = data.mealServiceDietInfo[1].row;
+        } else {
+          allMealData = [];
+        }
+        renderMealForCurrentDate();
+      } catch (err) {
+        console.error('급식 로드 오류:', err);
+        allMealData = [];
+        renderMealForCurrentDate();
+      }
+    }
+
+    // 현재 선택된 날짜의 급식 카드 렌더링
+    function renderMealForCurrentDate() {
+      const datePicker = document.getElementById('mealDatePicker');
+      if (datePicker) datePicker.value = currentMealDate;
+
+      const labelEl = document.getElementById('mealSelectedDateLabel');
+      if (labelEl) labelEl.innerText = `${currentMealDate} 식단 정보`;
+
+      const ymdCompact = currentMealDate.replace(/-/g, '');
+      const dayMeals = allMealData.filter(m => m.MLSV_YMD === ymdCompact);
+
+      const container = document.getElementById('mealCardsContainer');
+      if (!container) return;
+
+      if (dayMeals.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full py-16 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 text-center flex flex-col items-center justify-center gap-2">
+            <div class="text-3xl">🍱</div>
+            <div class="font-bold text-slate-800 dark:text-slate-200">${currentMealDate} 급식 정보가 없습니다</div>
+            <div class="text-xs text-slate-500">주말, 공휴일, 방학 기간이거나 학사 식단표가 아직 등록되지 않았습니다.</div>
+          </div>
+        `;
+        return;
+      }
+
+      // 조식(1), 중식(2), 석식(3) 순 정렬
+      dayMeals.sort((a, b) => parseInt(a.MMEAL_SC_CODE) - parseInt(b.MMEAL_SC_CODE));
+
+      container.innerHTML = dayMeals.map(meal => {
+        const mealName = meal.MMEAL_SC_NM || (meal.MMEAL_SC_CODE === '1' ? '조식' : meal.MMEAL_SC_CODE === '2' ? '중식' : '석식');
+        const isLunch = meal.MMEAL_SC_CODE === '2';
+
+        // 메뉴 파싱 (<br/> 처리 및 알레르기 분리)
+        const dishes = (meal.DDISH_NM || '')
+          .replace(/<brs*\/?>/gi, '\n')
+          .split('\n')
+          .map(d => d.trim())
+          .filter(Boolean)
+          .map(line => {
+            const match = line.match(/\(([\d\.\,\s]+)\)/);
+            const allergies = match ? match[1] : '';
+            const cleanName = line.replace(/\(([\d\.\,\s]+)\)/, '').trim();
+            return { name: cleanName, allergies };
+          });
+
+        return `
+          <div class="rounded-2xl p-5 border flex flex-col justify-between transition-all ${
+            isLunch
+              ? 'bg-orange-50/40 dark:bg-slate-800/80 border-orange-200 dark:border-orange-900/40'
+              : 'bg-amber-50/30 dark:bg-slate-800/60 border-amber-200/80 dark:border-amber-900/30'
+          }">
+            <div>
+              <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-200/60 dark:border-slate-700">
+                <span class="px-3 py-1 rounded-full text-xs font-bold text-white ${isLunch ? 'bg-orange-500' : 'bg-amber-500'}">
+                  ${mealName}
+                </span>
+                ${meal.CAL_INFO ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-slate-600">🔥 ${meal.CAL_INFO}</span>` : ''}
+              </div>
+              <ul class="space-y-2 text-sm text-slate-800 dark:text-slate-100 font-medium">
+                ${dishes.map(d => `
+                  <li class="flex items-start justify-between gap-2">
+                    <span class="flex items-center gap-1.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0"></span>
+                      <span>${d.name}</span>
+                    </span>
+                    ${d.allergies ? `<span class="text-[10px] text-slate-400 font-mono">[${d.allergies}]</span>` : ''}
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 날짜 변경 이벤트
+    function changeMealDate(offsetDays) {
+      const d = new Date(currentMealDate);
+      d.setDate(d.getDate() + offsetDays);
+      currentMealDate = d.toISOString().split('T')[0];
+      renderMealForCurrentDate();
+    }
+
+    function onMealDateChange(val) {
+      if (val) {
+        currentMealDate = val;
+        renderMealForCurrentDate();
+      }
+    }
+
+    function setMealDateToday() {
+      currentMealDate = new Date().toISOString().split('T')[0];
+      renderMealForCurrentDate();
+    }
+
+    function toggleAllergyGuide() {
+      const box = document.getElementById('allergyGuideBox');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    // 탭 전환 (학사일정 vs 급식)
+    function switchTab(tab) {
+      const schedBtn = document.getElementById('tabScheduleBtn');
+      const mealBtn = document.getElementById('tabMealBtn');
+      const schedContent = document.getElementById('scheduleTabContent');
+      const mealContent = document.getElementById('mealTabContent');
+
+      if (tab === 'schedule') {
+        schedBtn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all bg-blue-600 text-white shadow-md shadow-blue-500/20';
+        mealBtn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border border-slate-200 dark:border-slate-700';
+        schedContent.classList.remove('hidden');
+        mealContent.classList.add('hidden');
+        if (calendar) calendar.render();
+      } else {
+        mealBtn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all bg-orange-500 text-white shadow-md shadow-orange-500/20';
+        schedBtn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border border-slate-200 dark:border-slate-700';
+        mealContent.classList.remove('hidden');
+        schedContent.classList.add('hidden');
+        renderMealForCurrentDate();
       }
     }
 
